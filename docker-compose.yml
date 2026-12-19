@@ -1,46 +1,48 @@
-version: '3.9'
 services:
   mysql:
+    image: mysql:latest
     container_name: mysql
-    image: mysql:5.7
-    platform: linux/x86_64
+    environment:
+      MYSQL_PASSWORD: admin
+      MYSQL_USER: admin
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: db
+    volumes:
+      - ./mysql_data_new:/var/lib/mysql
+    networks:
+      - twotier
     ports:
       - "3306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: devops
-      MYSQL_USER: admin
-      MYSQL_PASSWORD: admin
-    volumes:
-      # - ./message.sql:/docker-entrypoint-initdb.d/message.sql   # Mount sql script into container's /docker-entrypoint-initdb.d directory to get table automatically created
-      - mysql-data:/var/lib/mysql  # Mount the volume for MySQL data storage
-    networks:
-      - twotier
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD","mysqladmin","ping","-h","localhost","-uroot","-padmin"]
       interval: 10s
       retries: 5
-      start_period: 30s
+      start_period: 60s
+      timeout: 5s
 
-  flask-app:
+  flaskapp:
     build:
       context: .
-    ports:
-      - "5001:5000"
+    container_name: flaskapp
     environment:
       MYSQL_HOST: mysql
-      MYSQL_USER: root
-      MYSQL_PASSWORD: root
-      MYSQL_DB: devops
-    depends_on:
-      mysql: 
-        condition: service_healthy
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin
+      MYSQL_DB: db
 
     networks:
       - twotier
 
+    ports:
+      - "5000:5000"
+
+    depends_on:
+      - mysql
+    restart: always
+
+
 volumes:
-  mysql-data:
+  mysql_data_new:
+
 networks:
   twotier:
-    driver: bridge
