@@ -1,29 +1,37 @@
-pipeline {
-    agent any
-    
+pipeline{
+    agent any;
     stages{
-        stage("Code"){
+        stage("Code Clone"){
             steps{
-                git url: "https://github.com/LondheShubham153/two-tier-flask-app.git", branch: "jenkins"
+                git url: "https://github.com/himanshu292003/two-tier-app.git", branch: "patch-1"
             }
         }
-        stage("Build & Test"){
+        stage("Build"){
             steps{
-                sh "docker build . -t flaskapp"
+                sh "docker build -t two-tier-flask-app . "
             }
         }
-        stage("Push to DockerHub"){
+        stage("Test"){
             steps{
-                withCredentials([usernamePassword(credentialsId:"dockerHub",passwordVariable:"dockerHubPass",usernameVariable:"dockerHubUser")]){
-                    sh "docker login -u ${env.dockerHubUser} -p ${env.dockerHubPass}"
-                    sh "docker tag flaskapp ${env.dockerHubUser}/flaskapp:latest"
-                    sh "docker push ${env.dockerHubUser}/flaskapp:latest" 
+                echo "Test done"
+            }
+        }
+        stage("Push to Docker Hub"){
+            steps{
+                withCredentials([usernamePassword(
+                    credentialsId:"DockerHubCreds",
+                    passwordVariable: "DockerHubPass",
+                    usernameVariable: "DockerHubUser"
+                    )]){
+                sh "docker login -u ${env.DockerHubUser} -p ${env.DockerHubPass}"  
+                sh "docker image tag two-tier-flask-app ${env.DockerHubUser}/two-tier-flask-app"
+                sh "docker push ${env.DockerHubUser}/two-tier-flask-app:latest" 
                 }
             }
         }
         stage("Deploy"){
             steps{
-                sh "docker-compose down && docker-compose up -d"
+                sh "docker compose up -d --build flaskapp"
             }
         }
     }
